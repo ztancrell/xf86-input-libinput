@@ -135,8 +135,9 @@ cubic_bezier(const struct bezier_control_point controls[4],
 	struct point ctrls[4];
 
 	for (int i = 0; i < 4; i++) {
-		if (controls[i].x < 0.0 || controls[i].x > 1.0 ||
-		    controls[i].y < 0.0 || controls[i].y > 1.0)
+		/* written as !(in range) so NaN is rejected too */
+		if (!(controls[i].x >= 0.0 && controls[i].x <= 1.0 &&
+		      controls[i].y >= 0.0 && controls[i].y <= 1.0))
 			return false;
 
 		ctrls[i].x = controls[i].x * range;

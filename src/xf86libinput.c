@@ -5390,7 +5390,7 @@ LibinputSetPropertyPressureCurve(DeviceIntPtr dev,
 		int test_bezier[64];
 
 		for (int i = 0; i < val->size; i++) {
-			if (vals[i] < 0.0 || vals[i] > 1.0)
+			if (!(vals[i] >= 0.0 && vals[i] <= 1.0)) /* also rejects NaN */
 				return BadValue;
 		}
 

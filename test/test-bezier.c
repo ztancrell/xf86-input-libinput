@@ -28,6 +28,7 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
+#include <math.h>
 
 static inline void
 print_curve(int *bezier, size_t size)
@@ -194,6 +195,26 @@ test_nonzero_y_linear(void)
 	}
 }
 
+static void
+test_nan_rejected(void)
+{
+	const int size = 64;
+	int bezier[size];
+
+	for (int i = 0; i < 8; i++) {
+		struct bezier_control_point controls[] = {
+			{ 0.0, 0.0 },
+			{ 0.0, 0.0 },
+			{ 1.0, 1.0 },
+			{ 1.0, 1.0 }
+		};
+		double *v = (i % 2) ? &controls[i / 2].y : &controls[i / 2].x;
+
+		*v = NAN;
+		assert(!cubic_bezier(controls, bezier, size));
+	}
+}
+
 int
 main(int argc, char **argv)
 {
@@ -203,6 +224,7 @@ main(int argc, char **argv)
 	test_windy();
 	test_nonzero_x_linear();
 	test_nonzero_y_linear();
+	test_nan_rejected();
 
 	return 0;
 }
