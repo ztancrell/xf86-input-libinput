@@ -4612,6 +4612,11 @@ LibinputSetPropertyCalibration(DeviceIntPtr dev,
 		    data[8] != 1.0)
 			return BadValue;
 
+		for (int i = 0; i < 6; i++) {
+			if (!isfinite(data[i]))
+				return BadValue;
+		}
+
 		if (!xf86libinput_check_device(dev, atom))
 			return BadMatch;
 
@@ -4643,7 +4648,7 @@ LibinputSetPropertyAccel(DeviceIntPtr dev,
 	data = (float*)val->data;
 
 	if (checkonly) {
-		if (*data < -1.0 || *data > 1.0)
+		if (!(*data >= -1.0 && *data <= 1.0))
 			return BadValue;
 
 		if (!xf86libinput_check_device(dev, atom))
@@ -4733,7 +4738,7 @@ LibinputSetPropertyAccelPoints(DeviceIntPtr dev,
 			return BadValue;
 
 		for (size_t idx = 0; idx < val->size; idx++) {
-			if (data[idx] < CUSTOM_ACCEL_POINT_MIN || data[idx] > CUSTOM_ACCEL_POINT_MAX)
+			if (!(data[idx] >= CUSTOM_ACCEL_POINT_MIN && data[idx] <= CUSTOM_ACCEL_POINT_MAX))
 				return BadValue;
 		}
 	} else {
@@ -4780,7 +4785,7 @@ LibinputSetPropertyAccelStep(DeviceIntPtr dev,
 		if ((profiles & LIBINPUT_CONFIG_ACCEL_PROFILE_CUSTOM) == 0)
 			return BadValue;
 
-		if (*data < CUSTOM_ACCEL_STEP_MIN || *data > CUSTOM_ACCEL_STEP_MAX)
+		if (!(*data >= CUSTOM_ACCEL_STEP_MIN && *data <= CUSTOM_ACCEL_STEP_MAX))
 			return BadValue;
 	} else {
 		if (atom == prop_accel_step_fallback)
@@ -4885,6 +4890,9 @@ LibinputSetPropertyLeftHanded(DeviceIntPtr dev,
 	if (checkonly) {
 		int supported;
 		int left_handed = *data;
+
+		if (left_handed != 0 && left_handed != 1)
+			return BadValue;
 
 		if (!xf86libinput_check_device(dev, atom))
 			return BadMatch;
@@ -5287,7 +5295,7 @@ LibinputSetPropertyScrollPixelDistance(DeviceIntPtr dev,
 	if (val->format != 32 || val->size != 1 || val->type != XA_CARDINAL)
 		return BadMatch;
 
-	dist = *(BOOL*)val->data;
+	dist = *(CARD32*)val->data;
 	if (checkonly) {
 		if (dist < TOUCHPAD_SCROLL_DIST_MIN ||
 		    dist > TOUCHPAD_SCROLL_DIST_MAX)
@@ -5318,7 +5326,7 @@ LibinputSetPropertyScrollFactor(DeviceIntPtr dev,
 	scroll_factor = (float*)val->data;
 
 	if (checkonly) {
-		if (*scroll_factor < SCROLL_FACTOR_MIN || *scroll_factor > SCROLL_FACTOR_MAX)
+		if (!(*scroll_factor >= SCROLL_FACTOR_MIN && *scroll_factor <= SCROLL_FACTOR_MAX))
 			return BadValue;
 
 		if (!xf86libinput_check_device(dev, atom))
@@ -5347,7 +5355,7 @@ LibinputSetPropertyRotationAngle(DeviceIntPtr dev,
 	angle = (float*)val->data;
 
 	if (checkonly) {
-		if (*angle < 0.0 || *angle >= 360.0)
+		if (!(*angle >= 0.0 && *angle < 360.0))
 			return BadValue;
 
 		if (!xf86libinput_check_device(dev, atom))
@@ -5427,7 +5435,7 @@ LibinputSetPropertyPressureRange(DeviceIntPtr dev,
 	rangeopt.max = vals[1];
 
 	if (checkonly) {
-		if (rangeopt.min < 0.0 || rangeopt.max > 1.0 || rangeopt.min >= rangeopt.max)
+		if (!(rangeopt.min >= 0.0 && rangeopt.max <= 1.0 && rangeopt.min < rangeopt.max))
 			return BadValue;
 
 		/* Disallow reducing the range to less than 20% of the range, mostly
