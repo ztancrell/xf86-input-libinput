@@ -31,9 +31,16 @@ jobs:
   ubuntu:
     if: github.repository_owner == 'ztancrell' && github.event_name != 'push'
     strategy:
+      fail-fast: false  # one broken leg must not cancel the others
       matrix:
         xserver-version: [ master, xlibre-xserver-25.1.11, xlibre-xserver-25.0.0.26 ]
     runs-on: ubuntu-latest
+    env:
+      # The action builds its own libdrm 2.4.121 ahead of Ubuntu's on PKG_CONFIG_PATH, but Ubuntu
+      # 26.04's mesa 26.2 dri.pc requires libdrm >= 2.4.133, so `dri` is not found. 25.1 and master
+      # treat dri as optional; 25.0 requires it with glx on. No GLX in the SDK: an input driver
+      # never uses it. Picked up by the xserver's meson-build.sh. Drop once the action is fixed.
+      MESON_EXTRA_ARGS: ${{ matrix.xserver-version == 'xlibre-xserver-25.0.0.26' && '-Dglx=false' || '' }}
     steps:
       - uses: X11Libre/action-build-driver/target/ubuntu@v0.4.4
         with:
@@ -61,3 +68,32 @@ jobs:
       - uses: X11Libre/action-build-driver/target/dragonfly@v0.4.4
         with:
           xserver-version: ${{ matrix.xserver-version }}
+
+  # Upstream's workflows stay in the tree unedited, and GitHub enables a workflow file that an
+  # upstream merge adds. This job disables any active workflow not on the fork's allowlist and
+  # logs each one. No checkout: it only talks to the Actions API (a few seconds).
+  disable-stray-workflows:
+    if: github.repository_owner == 'ztancrell' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ALLOW: .github/workflows/fork-ci.yml .github/workflows/upstream-merge.yml
+    steps:
+      - name: Disable active workflows not on the allowlist
+        shell: bash
+        run: |
+          active=$(gh workflow list --all --limit 200 --json id,path,state \
+                     --jq '.[] | select(.state == "active") | "\(.id) \(.path)"')
+          n=0
+          while read -r id path; do
+            [ -n "$id" ] || continue
+            case " $ALLOW " in *" $path "*) continue ;; esac
+            echo "Disabling $path (id $id)"
+            gh workflow disable "$id" || echo "::warning::could not disable $path"
+            n=$((n + 1))
+          done <<< "$active"
+          echo "Stray workflows disabled: $n"
