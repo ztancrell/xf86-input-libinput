@@ -1,8 +1,9 @@
 # Homestead fork only: replaces upstream's build.yml here, which stays unedited (so the weekly
 # upstream merge never conflicts on it) and is disabled in this fork (`gh workflow disable build.yml`).
-# A push to master builds once on Ubuntu against xserver master; the full upstream matrix runs
-# weekly and by hand. Uses upstream's own build actions: keep the matrix and the action version in
-# step with build.yml (the upstream-merge PR lists build.yml when upstream changes it).
+# A push to master builds once on Ubuntu against xserver master; upstream's Ubuntu matrix runs weekly
+# and by hand. No FreeBSD or DragonFly builds: homestead ships only to Artix, and upstream builds
+# those. Uses upstream's own build action: keep the Ubuntu matrix and the action version in step
+# with build.yml (the upstream-merge PR lists build.yml when upstream changes it).
 name: fork-ci
 on:
   push:
@@ -14,7 +15,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  # A newer push cancels the older push run; it never cancels the weekly or manual full run.
+  # A newer push cancels the older push run; it never cancels the weekly or manual run.
   group: fork-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
@@ -27,7 +28,7 @@ jobs:
         with:
           xserver-version: master
 
-  # Weekly and manual: upstream's full matrix (build.yml).
+  # Weekly and manual: upstream's Ubuntu matrix (build.yml).
   ubuntu:
     if: github.repository_owner == 'ztancrell' && github.event_name != 'push'
     strategy:
@@ -37,29 +38,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: X11Libre/action-build-driver/target/ubuntu@v0.4.5
-        with:
-          xserver-version: ${{ matrix.xserver-version }}
-
-  freebsd:
-    if: github.repository_owner == 'ztancrell' && github.event_name != 'push'
-    strategy:
-      matrix:
-        xserver-version: [ master, xlibre-xserver-25.1.12, xlibre-xserver-25.0.0.27 ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: X11Libre/action-build-driver/target/freebsd@v0.4.5
-        with:
-          xserver-version: ${{ matrix.xserver-version }}
-
-  dragonfly:
-    if: github.repository_owner == 'ztancrell' && github.event_name != 'push'
-    strategy:
-      matrix:
-        # as build.yml: xlibre-xserver-25.0.x not compiling on dragonfly yet
-        xserver-version: [ master, xlibre-xserver-25.1.12 ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: X11Libre/action-build-driver/target/dragonfly@v0.4.5
         with:
           xserver-version: ${{ matrix.xserver-version }}
 
