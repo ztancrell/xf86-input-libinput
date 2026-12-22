@@ -23,7 +23,7 @@ jobs:
     if: github.repository_owner == 'ztancrell' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: X11Libre/action-build-driver/target/ubuntu@v0.4.4
+      - uses: X11Libre/action-build-driver/target/ubuntu@v0.4.5
         with:
           xserver-version: master
 
@@ -33,16 +33,10 @@ jobs:
     strategy:
       fail-fast: false  # one broken leg must not cancel the others
       matrix:
-        xserver-version: [ master, xlibre-xserver-25.1.11, xlibre-xserver-25.0.0.26 ]
+        xserver-version: [ master, xlibre-xserver-25.1.12, xlibre-xserver-25.0.0.27 ]
     runs-on: ubuntu-latest
-    env:
-      # The action builds its own libdrm 2.4.121 ahead of Ubuntu's on PKG_CONFIG_PATH, but Ubuntu
-      # 26.04's mesa 26.2 dri.pc requires libdrm >= 2.4.133, so `dri` is not found. 25.1 and master
-      # treat dri as optional; 25.0 requires it with glx on. No GLX in the SDK: an input driver
-      # never uses it. Picked up by the xserver's meson-build.sh. Drop once the action is fixed.
-      MESON_EXTRA_ARGS: ${{ matrix.xserver-version == 'xlibre-xserver-25.0.0.26' && '-Dglx=false' || '' }}
     steps:
-      - uses: X11Libre/action-build-driver/target/ubuntu@v0.4.4
+      - uses: X11Libre/action-build-driver/target/ubuntu@v0.4.5
         with:
           xserver-version: ${{ matrix.xserver-version }}
 
@@ -50,10 +44,10 @@ jobs:
     if: github.repository_owner == 'ztancrell' && github.event_name != 'push'
     strategy:
       matrix:
-        xserver-version: [ master, xlibre-xserver-25.1.11, xlibre-xserver-25.0.0.26 ]
+        xserver-version: [ master, xlibre-xserver-25.1.12, xlibre-xserver-25.0.0.27 ]
     runs-on: ubuntu-latest
     steps:
-      - uses: X11Libre/action-build-driver/target/freebsd@v0.4.4
+      - uses: X11Libre/action-build-driver/target/freebsd@v0.4.5
         with:
           xserver-version: ${{ matrix.xserver-version }}
 
@@ -62,10 +56,10 @@ jobs:
     strategy:
       matrix:
         # as build.yml: xlibre-xserver-25.0.x not compiling on dragonfly yet
-        xserver-version: [ master, xlibre-xserver-25.1.11 ]
+        xserver-version: [ master, xlibre-xserver-25.1.12 ]
     runs-on: ubuntu-latest
     steps:
-      - uses: X11Libre/action-build-driver/target/dragonfly@v0.4.4
+      - uses: X11Libre/action-build-driver/target/dragonfly@v0.4.5
         with:
           xserver-version: ${{ matrix.xserver-version }}
 
